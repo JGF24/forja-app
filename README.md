@@ -8,7 +8,7 @@ Es el proyecto para aprender lo que piden los encargos de apps móviles. Está h
 
 1. **Entrar, ver las clases y reservar** (hecha).
 2. **Pagar la cuota y recibir avisos en el móvil** («tu clase empieza en una hora») (hecha).
-3. Dejarla lista para enseñar (en marcha): icono propio y demo en la web (hechos); versión de prueba instalable (preparada, sin lanzar).
+3. **Dejarla lista para enseñar** (hecha): icono propio y demo en la web. La versión instalable de Android está preparada pero sin lanzar, y los avisos enviados por el servidor se han dejado fuera (más abajo se explica por qué).
 
 **Demo en la web:** https://forja-app.julian-dev-es.workers.dev (botón «Probar la demo»).
 
@@ -95,6 +95,12 @@ npx.cmd eas-cli@latest build -p android --profile preview
 Se compila en los servidores de Expo (hace falta tener la sesión abierta: `npx.cmd expo login`). Como `.env.local` no se sube, los valores públicos van también en `eas.json`.
 
 En iPhone no hay equivalente gratuito: instalar una app fuera de Expo Go exige la cuenta de desarrollador de Apple (99 $ al año).
+
+No se ha lanzado todavía: sin un Android donde abrirla no se puede comprobar, y no conviene enseñar algo que nadie ha probado.
+
+### Avisos enviados por el servidor
+
+Los avisos que manda el gimnasio («se ha cancelado tu clase») no están hechos. No funcionan en Expo Go: necesitan la versión instalable y, además, la cuenta de pago de Apple en iPhone o un proyecto de Firebase en Android. Los recordatorios de una hora antes sí funcionan, porque los programa el propio móvil.
 
 ## Variables
 
