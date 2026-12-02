@@ -1,0 +1,13 @@
+// La demo en la web: la versión web de la app (carpeta dist), publicada en Cloudflare.
+// Se publica con: npm run deploy
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "forja-app",
+  "compatibility_date": "2026-11-29",
+  "assets": {
+    "directory": "dist",
+    // La app es de «una sola página»: cualquier dirección (/plan, /reservas…)
+    // tiene que servir el mismo index.html, y la app decide qué pantalla enseñar.
+    "not_found_handling": "single-page-application"
+  }
+}

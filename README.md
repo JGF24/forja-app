@@ -8,7 +8,9 @@ Es el proyecto para aprender lo que piden los encargos de apps móviles. Está h
 
 1. **Entrar, ver las clases y reservar** (hecha).
 2. **Pagar la cuota y recibir avisos en el móvil** («tu clase empieza en una hora») (hecha).
-3. Dejarla lista para enseñar: icono propio, versión de prueba instalable y demo en la web.
+3. Dejarla lista para enseñar (en marcha): icono propio y demo en la web (hechos); versión de prueba instalable (preparada, sin lanzar).
+
+**Demo en la web:** https://forja-app.julian-dev-es.workers.dev (botón «Probar la demo»).
 
 ## Qué hace ahora
 
@@ -56,6 +58,9 @@ Se abre en `http://localhost:8081`. Para verla con forma de móvil: F12 y el ico
 | `herramientas/probar-app.mjs` | Prueba la app de punta a punta, usándola como una persona (15 comprobaciones). |
 | `herramientas/probar-recordatorios.mjs` | Prueba la cuenta de los recordatorios (10 casos). |
 | `herramientas/servir-web.mjs` | Sirve en local la versión web compilada. |
+| `herramientas/crear-iconos.py` | Dibuja los iconos de la app (necesita Python con Pillow). |
+| `wrangler.jsonc` | Cómo se publica la demo web en Cloudflare. |
+| `eas.json` | Cómo se compila la versión instalable de Android. |
 
 ### Las ideas que conviene entender
 
@@ -68,6 +73,28 @@ Se abre en `http://localhost:8081`. Para verla con forma de móvil: F12 y el ico
 - **Las tiendas y los pagos.** Apple y Google obligan a usar su propio sistema de cobro para lo que se disfruta *dentro* de la app (monedas de un juego, funciones extra). La cuota de un gimnasio se disfruta fuera, así que se puede cobrar con Stripe.
 - **Recordatorios «locales».** Los programa el propio móvil, como una alarma: saltan aunque la app esté cerrada y sin internet, y no hace falta servidor. Para no descuadrarse, no se apunta «añade este, quita aquel»: cada vez se compara lo que debería haber (una por reserva) con lo que hay, y se corrige la diferencia. Así también valen las reservas hechas desde la web o por WhatsApp. Los avisos que manda un servidor («se ha cancelado tu clase») son otra cosa y quedan para la fase 3.
 - **La demo no tiene contraseña.** El botón «Probar la demo» le pide la sesión a la web de Forja Gestión (`/api/demo/sesion`), que la abre con su clave secreta y se la entrega a la app. La app solo la guarda.
+
+## Publicar la demo en la web
+
+```powershell
+npm.cmd run deploy
+```
+
+Compila la versión web (carpeta `dist`) y la sube a Cloudflare. La app es de «una sola página»: `wrangler.jsonc` le dice a Cloudflare que cualquier dirección (`/plan`, `/reservas`…) sirva el mismo `index.html`.
+
+Para que el pago pueda volver a la demo, la web de Forja Gestión tiene que conocer su dirección: va en su `APP_WEB_ORIGENES`.
+
+## Versión instalable (Android)
+
+`eas.json` tiene un perfil `preview` que genera un archivo `.apk`, que se instala en cualquier Android sin pasar por la tienda:
+
+```powershell
+npx.cmd eas-cli@latest build -p android --profile preview
+```
+
+Se compila en los servidores de Expo (hace falta tener la sesión abierta: `npx.cmd expo login`). Como `.env.local` no se sube, los valores públicos van también en `eas.json`.
+
+En iPhone no hay equivalente gratuito: instalar una app fuera de Expo Go exige la cuenta de desarrollador de Apple (99 $ al año).
 
 ## Variables
 

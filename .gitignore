@@ -44,3 +44,9 @@ example
 
 # capturas que genera la prueba automática
 herramientas/capturas/
+
+# wrangler files
+.wrangler
+.dev.vars*
+!.dev.vars.example
+!.env.example

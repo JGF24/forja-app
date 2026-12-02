@@ -117,8 +117,9 @@ try {
   await captura("4-mis-reservas");
 
   const cuantas = await js(`[...document.querySelectorAll('[role="button"]')].filter((b) => b.offsetParent !== null && b.innerText.trim() === "Cancelar reserva").length`);
-  await pulsar("Cancelar reserva");
-  comprobar("al cancelar sale «Reserva cancelada.»", await hasta(hay("Reserva cancelada."), "el mensaje de cancelación"));
+  // Si la reserva no ha salido no hay nada que cancelar: se sigue con el resto.
+  if (cuantas > 0) await pulsar("Cancelar reserva");
+  comprobar("al cancelar sale «Reserva cancelada.»", await hasta(hay("Reserva cancelada."), "el mensaje de cancelación", cuantas > 0 ? 40 : 1));
   comprobar(
     "y desaparece de la lista",
     (await js(`[...document.querySelectorAll('[role="button"]')].filter((b) => b.offsetParent !== null && b.innerText.trim() === "Cancelar reserva").length`)) === cuantas - 1,

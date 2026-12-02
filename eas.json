@@ -1,0 +1,18 @@
+{
+  "cli": {
+    "appVersionSource": "remote"
+  },
+  "build": {
+    "preview": {
+      "distribution": "internal",
+      "android": {
+        "buildType": "apk"
+      },
+      "env": {
+        "EXPO_PUBLIC_SUPABASE_URL": "https://ergbmgvwwjoovgqyxucl.supabase.co",
+        "EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY": "sb_publishable_D9_fGHe2CWIbgv2f87BkKA_erS-pyJT",
+        "EXPO_PUBLIC_WEB_URL": "https://forja-gestion.julian-dev-es.workers.dev"
+      }
+    }
+  }
+}

@@ -28,14 +28,16 @@ export function PantallaSesiones({ titulo, sub, cargar, vacio }: Props) {
   const [enCurso, setEnCurso] = useState<number | null>(null);
 
   // El mensaje de «Plaza reservada» se quita solo a los cuatro segundos.
+  // Los de error se quedan hasta la siguiente acción, para que dé tiempo a leerlos.
   useEffect(() => {
-    if (!aviso) return;
+    if (!aviso?.ok) return;
     const reloj = setTimeout(() => setAviso(null), 4000);
     return () => clearTimeout(reloj);
   }, [aviso]);
 
   async function cambiar(sesion: Sesion) {
     setEnCurso(sesion.id);
+    setAviso(null);
     const resultado = await (sesion.reservada ? cancelarReserva(sesion.id) : reservar(sesion.id));
     // Pase lo que pase se vuelve a pedir la lista: si la clase se llenó
     // mientras mirabas, verás las plazas reales.
