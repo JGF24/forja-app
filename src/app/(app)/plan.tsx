@@ -68,6 +68,7 @@ export default function Plan() {
                 <Texto pequeno tono="suave">
                   <Texto pequeno negrita>Modo de prueba:</Texto> no se cobra dinero real. Para pagar usa la tarjeta{' '}
                   <Texto pequeno negrita>4242 4242 4242 4242</Texto>, con cualquier fecha futura y cualquier CVC.
+                  {suscripcion ? null : ' Cuando te suscribas, aparecerá el botón para cambiar de plan o cancelar.'}
                 </Texto>
               </Tarjeta>
             ) : null}
