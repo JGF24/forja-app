@@ -1,7 +1,8 @@
 // Prueba la app de punta a punta, usándola como una persona: abre la versión web
 // en un navegador invisible con tamaño de móvil, entra con la cuenta de
-// demostración, reserva una clase, la busca en «Mis reservas», la cancela, mira
-// el perfil y cierra sesión. De paso guarda capturas en herramientas/capturas/.
+// demostración, reserva una clase, la busca en «Mis reservas», la cancela, abre
+// «Mi plan» y llega hasta la página de pago, mira el perfil y cierra sesión.
+// De paso guarda capturas en herramientas/capturas/.
 //
 // Uso (con la app arrancada en modo web: npx expo start --web):
 //   node herramientas/probar-app.mjs
@@ -123,13 +124,31 @@ try {
     (await js(`[...document.querySelectorAll('[role="button"]')].filter((b) => b.offsetParent !== null && b.innerText.trim() === "Cancelar reserva").length`)) === cuantas - 1,
   );
 
+  console.log("\nMi plan");
+  await pulsar("Mi plan");
+  comprobar("«Mi plan» enseña el plan, el aviso de modo de prueba y el historial", await hasta(`${hay("TU PLAN")} && ${hay("4242 4242 4242 4242")} && ${hay("HISTORIAL DE PAGOS")}`, "la pantalla del plan"));
+  await captura("5-plan");
+  if (await js(`Boolean(${boton("Suscribirme")})`)) {
+    // Sin suscripción: el botón tiene que llevar a la página de pago de Stripe.
+    await js(`[...document.querySelectorAll('[role="button"]')].filter((b) => b.offsetParent !== null && b.innerText.trim() === "Suscribirme").at(-1).click()`);
+    comprobar("«Suscribirme» lleva a la página de pago de Stripe", await hasta(`location.hostname === "checkout.stripe.com"`, "la página de Stripe", 60));
+    // Se vuelve como volvería quien sale del pago sin terminar.
+    await cdp("Page.navigate", { url: `${APP}/plan?aviso=cancelado` });
+    comprobar("al volver sin pagar, la app lo dice y sigue dentro", await hasta(`${hay("Has salido del pago sin terminar")} && ${hay("TU PLAN")}`, "el aviso de vuelta"));
+  } else {
+    await pulsar("Gestionar suscripción");
+    comprobar("«Gestionar suscripción» lleva al portal de Stripe", await hasta(`location.hostname === "billing.stripe.com"`, "el portal de Stripe", 60));
+    await cdp("Page.navigate", { url: `${APP}/plan?aviso=actualizado` });
+    comprobar("al volver del portal, la app lo dice y sigue dentro", await hasta(`${hay("Tu suscripción está al día")} && ${hay("TU PLAN")}`, "el aviso de vuelta"));
+  }
+
   console.log("\nPerfil y salir");
   await pulsar("Perfil");
-  comprobar("el perfil enseña el plan y avisa de que es una cuenta de demostración", await hasta(`${hay("TU PLAN")} && ${hay("Cuenta de demostración.")} && ${hay("Socio desde")}`, "el perfil"));
-  await captura("5-perfil");
+  comprobar("el perfil avisa de que es una cuenta de demostración y explica los recordatorios", await hasta(`${hay("Cuenta de demostración.")} && ${hay("Socio desde")} && ${hay("Recordatorios")}`, "el perfil"));
+  await captura("6-perfil");
 
   await cdp("Page.reload");
-  comprobar("al recargar sigue dentro y en la misma pantalla (la sesión se guarda)", await hasta(`${hay("TU PLAN")} && ${boton("Cerrar sesión")}`, "la sesión guardada"));
+  comprobar("al recargar sigue dentro y en la misma pantalla (la sesión se guarda)", await hasta(`${hay("Socio desde")} && ${boton("Cerrar sesión")}`, "la sesión guardada"));
 
   await pulsar("Cerrar sesión");
   comprobar("«Cerrar sesión» vuelve a la pantalla de entrar", await hasta(hay("Probar la demo"), "la pantalla de entrar otra vez"));

@@ -7,7 +7,7 @@ Es el proyecto para aprender lo que piden los encargos de apps móviles. Está h
 ## Fases
 
 1. **Entrar, ver las clases y reservar** (hecha).
-2. Pagar la cuota y recibir avisos en el móvil («tu clase empieza en una hora»).
+2. **Pagar la cuota y recibir avisos en el móvil** («tu clase empieza en una hora») (hecha).
 3. Dejarla lista para enseñar: icono propio, versión de prueba instalable y demo en la web.
 
 ## Qué hace ahora
@@ -15,7 +15,9 @@ Es el proyecto para aprender lo que piden los encargos de apps móviles. Está h
 - **Entrar** con email y contraseña (las mismas cuentas que la web), o con el botón **«Probar la demo»**, sin registrarse.
 - **Clases:** las de los próximos 7 días, agrupadas por día, con las plazas que quedan. Un botón para reservar o cancelar.
 - **Mis reservas:** las clases en las que tienes plaza.
-- **Perfil:** tu plan, tu estado y cerrar sesión.
+- **Mi plan:** tu suscripción, los planes para suscribirte (se paga en una página de Stripe, en modo prueba), gestionar la suscripción y el historial de pagos.
+- **Recordatorios:** un aviso en el móvil una hora antes de cada clase reservada. Se activan al hacer la primera reserva y se cambian en Perfil.
+- **Perfil:** tus datos, los recordatorios y cerrar sesión.
 - **La sesión se guarda:** al volver a abrir la app sigues dentro.
 
 ## Probarla
@@ -41,14 +43,18 @@ Se abre en `http://localhost:8081`. Para verla con forma de móvil: F12 y el ico
 |---|---|
 | `src/app/_layout.tsx` | El arranque: carga la tipografía, mira si hay sesión y decide qué zona enseñar. |
 | `src/app/entrar.tsx` | La pantalla de entrar. |
-| `src/app/(app)/` | La zona privada, con sus tres pestañas: `index.tsx` (Clases), `reservas.tsx` y `perfil.tsx`. |
+| `src/app/(app)/` | La zona privada, con sus cuatro pestañas: `index.tsx` (Clases), `reservas.tsx`, `plan.tsx` y `perfil.tsx`. |
 | `src/components/lista-sesiones.tsx` | La lista de clases con el botón de reservar; la usan Clases y Mis reservas. |
 | `src/components/ui.tsx` | Las piezas que se repiten: textos, botones, tarjetas y avisos. |
 | `src/lib/supabase.ts` | La conexión con la base de datos. |
 | `src/lib/sesion.tsx` | Quién ha entrado: entrar, entrar con la demo y salir. |
-| `src/lib/datos.ts` | Las consultas: clases, reservas y perfil. |
+| `src/lib/datos.ts` | Las consultas: clases, reservas, perfil, planes, suscripción y pagos. |
+| `src/lib/pagos.ts` | Pide la página de pago a la web, la abre y espera a que vuelvas. |
+| `src/lib/recordatorios.ts` | Los avisos del móvil. `recordatorios.web.ts` es su versión vacía para la web. |
+| `src/lib/recordatorios-plan.ts` | La «cuenta» de qué avisos crear y cuáles quitar, separada para poder probarla. |
 | `src/lib/tema.ts` | Colores y medidas (los mismos colores que la web). |
-| `herramientas/probar-app.mjs` | Prueba la app de punta a punta, usándola como una persona (12 comprobaciones). |
+| `herramientas/probar-app.mjs` | Prueba la app de punta a punta, usándola como una persona (15 comprobaciones). |
+| `herramientas/probar-recordatorios.mjs` | Prueba la cuenta de los recordatorios (10 casos). |
 | `herramientas/servir-web.mjs` | Sirve en local la versión web compilada. |
 
 ### Las ideas que conviene entender
@@ -57,6 +63,10 @@ Se abre en `http://localhost:8081`. Para verla con forma de móvil: F12 y el ico
 - **Los «guardias».** En `src/app/_layout.tsx` hay dos zonas con guardia: con sesión solo existe la zona privada; sin sesión, solo la pantalla de entrar. Al entrar o salir, la app cambia sola de una a otra.
 - **La seguridad no está en la app.** La app lleva dentro la clave *pública* de Supabase, que puede ver cualquiera. Lo que cada persona puede leer o cambiar lo decide la base de datos según quién ha entrado: son las mismas reglas que protegen la web. Por eso nunca se mete aquí una clave secreta.
 - **Reservar es llamar a la base de datos.** El botón llama a la función `reservar` de la base de datos, la misma que usa la web. El aforo se comprueba allí, así que no importa que dos personas pulsen a la vez desde sitios distintos.
+- **La app no cobra: abre una página de pago.** La clave secreta de Stripe no puede ir dentro de una app, porque se podría sacar. Por eso la app le pide a la web (`/api/app/pago`) una página de pago de Stripe y la abre en un navegador encima de la app. Al terminar, Stripe vuelve a la web y la web reenvía a la app (`/api/app/vuelta`), porque Stripe solo sabe volver a direcciones de internet. Ya de vuelta, la app pide que se ponga al día la suscripción (`/api/app/sincronizar`).
+- **Cómo sabe la web quién llama.** La web reconoce a la gente por una cookie; una app no tiene cookies. La app manda en cada llamada su «llave de acceso» de Supabase y la web comprueba con Supabase que es buena y de quién es.
+- **Las tiendas y los pagos.** Apple y Google obligan a usar su propio sistema de cobro para lo que se disfruta *dentro* de la app (monedas de un juego, funciones extra). La cuota de un gimnasio se disfruta fuera, así que se puede cobrar con Stripe.
+- **Recordatorios «locales».** Los programa el propio móvil, como una alarma: saltan aunque la app esté cerrada y sin internet, y no hace falta servidor. Para no descuadrarse, no se apunta «añade este, quita aquel»: cada vez se compara lo que debería haber (una por reserva) con lo que hay, y se corrige la diferencia. Así también valen las reservas hechas desde la web o por WhatsApp. Los avisos que manda un servidor («se ha cancelado tu clase») son otra cosa y quedan para la fase 3.
 - **La demo no tiene contraseña.** El botón «Probar la demo» le pide la sesión a la web de Forja Gestión (`/api/demo/sesion`), que la abre con su clave secreta y se la entrega a la app. La app solo la guarda.
 
 ## Variables
@@ -77,9 +87,15 @@ Y la prueba de punta a punta, con la app arrancada en modo web:
 node herramientas/probar-app.mjs
 ```
 
-Abre la app en un navegador invisible con tamaño de móvil, entra con la demo, reserva una clase, la busca en «Mis reservas», la cancela, mira el perfil, recarga y cierra sesión. Deja capturas en `herramientas/capturas/`.
+Abre la app en un navegador invisible con tamaño de móvil, entra con la demo, reserva una clase, la busca en «Mis reservas», la cancela, abre «Mi plan» y llega hasta la página de pago de Stripe, mira el perfil, recarga y cierra sesión. Deja capturas en `herramientas/capturas/`.
 
-Esta prueba usa la versión web de la app. Lo que es propio del móvil (teclado, gestos, la barra de abajo en cada modelo) hay que mirarlo en un móvil de verdad con Expo Go.
+La cuenta de los recordatorios se prueba aparte, sin móvil:
+
+```powershell
+node --test herramientas/probar-recordatorios.mjs
+```
+
+Esta prueba usa la versión web de la app. Lo que es propio del móvil (teclado, gestos, la barra de abajo en cada modelo, el navegador de pago que se abre encima y los avisos) hay que mirarlo en un móvil de verdad con Expo Go.
 
 ## Nota sobre Expo
 

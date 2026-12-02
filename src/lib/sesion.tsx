@@ -1,6 +1,7 @@
 import type { Session } from '@supabase/supabase-js';
 import { createContext, use, useEffect, useState, type ReactNode } from 'react';
 
+import { quitarRecordatorios } from './recordatorios';
 import { supabase, supabaseConfigurado } from './supabase';
 
 /**
@@ -73,6 +74,7 @@ export function ProveedorSesion({ children }: { children: ReactNode }) {
   async function salir() {
     // «local»: cierra la sesión solo en este móvil, no en los demás sitios
     // donde esté abierta la misma cuenta (la de demostración la usa más gente).
+    await quitarRecordatorios();
     await supabase.auth.signOut({ scope: 'local' });
   }
 

@@ -1,8 +1,10 @@
-import { Tabs } from 'expo-router';
+import { router, Tabs, type Href } from 'expo-router';
 import { SymbolView } from 'expo-symbols';
+import { useEffect } from 'react';
 import type { ColorValue } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { alTocarUnAviso, ponerAlDia } from '@/lib/recordatorios';
 import { Color } from '@/lib/tema';
 
 type Icono = React.ComponentProps<typeof SymbolView>['name'];
@@ -11,6 +13,7 @@ type Icono = React.ComponentProps<typeof SymbolView>['name'];
 const ICONOS = {
   clases: { ios: 'calendar', android: 'calendar_month', web: 'calendar_month' },
   reservas: { ios: 'checkmark.circle', android: 'check_circle', web: 'check_circle' },
+  plan: { ios: 'creditcard', android: 'credit_card', web: 'credit_card' },
   perfil: { ios: 'person.crop.circle', android: 'account_circle', web: 'account_circle' },
 } satisfies Record<string, Icono>;
 
@@ -23,6 +26,14 @@ const icono = (nombre: Icono) =>
 export default function Pestanas() {
   // Lo que ocupa por abajo la barra de gestos del móvil: la barra de pestañas se sube esa altura.
   const { bottom } = useSafeAreaInsets();
+
+  // Al entrar en la zona privada: se repasan los recordatorios (por si se reservó
+  // algo desde la web) y se escucha por si la persona toca uno.
+  useEffect(() => {
+    ponerAlDia();
+    return alTocarUnAviso((ruta) => router.navigate(ruta as Href));
+  }, []);
+
   return (
     <Tabs
       screenOptions={{
@@ -36,6 +47,7 @@ export default function Pestanas() {
       }}>
       <Tabs.Screen name="index" options={{ title: 'Clases', tabBarIcon: icono(ICONOS.clases) }} />
       <Tabs.Screen name="reservas" options={{ title: 'Mis reservas', tabBarIcon: icono(ICONOS.reservas) }} />
+      <Tabs.Screen name="plan" options={{ title: 'Mi plan', tabBarIcon: icono(ICONOS.plan) }} />
       <Tabs.Screen name="perfil" options={{ title: 'Perfil', tabBarIcon: icono(ICONOS.perfil) }} />
     </Tabs>
   );

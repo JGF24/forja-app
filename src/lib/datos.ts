@@ -96,3 +96,58 @@ async function llamar(funcion: 'reservar' | 'cancelar_reserva', sesion: number, 
 
 export const reservar = (sesion: number) => llamar('reservar', sesion, 'Plaza reservada.');
 export const cancelarReserva = (sesion: number) => llamar('cancelar_reserva', sesion, 'Reserva cancelada.');
+
+// ---------------------------------------------------------------------------
+// Planes, suscripción y pagos
+// ---------------------------------------------------------------------------
+
+export type PlanDePago = {
+  id: number;
+  nombre: string;
+  precio_mensual: number;
+  descripcion: string;
+  incluye_clases: boolean;
+  /** false en los planes que solo se contratan en recepción */
+  se_puede_pagar: boolean;
+};
+
+/** La copia que guarda el gimnasio de la suscripción de Stripe del socio. */
+export type Suscripcion = {
+  /** Estado tal como lo da Stripe: active, past_due, canceled... */
+  estado: string;
+  periodo_fin: string | null;
+  cancela_al_final: boolean;
+};
+
+export type Pago = { id: number; importe: number; estado: string; fecha: string; url_factura: string | null };
+
+const EN_MARCHA = ['active', 'trialing', 'past_due'];
+export const suscripcionEnMarcha = (suscripcion: Suscripcion | null) => Boolean(suscripcion && EN_MARCHA.includes(suscripcion.estado));
+
+export async function listarPlanes(): Promise<PlanDePago[]> {
+  const { data, error } = await supabase
+    .from('planes')
+    .select('id, nombre, precio_mensual, descripcion, incluye_clases, stripe_price_id')
+    .eq('activo', true)
+    .order('precio_mensual');
+  if (error) throw error;
+  return data.map(({ stripe_price_id, ...plan }) => ({ ...plan, precio_mensual: Number(plan.precio_mensual), se_puede_pagar: Boolean(stripe_price_id) })) as PlanDePago[];
+}
+
+/** La base de datos solo deja ver la suscripción a su dueño (y al equipo del gimnasio). */
+export async function obtenerSuscripcion(socioId: string): Promise<Suscripcion | null> {
+  const { data, error } = await supabase.from('suscripciones').select('estado, periodo_fin, cancela_al_final').eq('socio_id', socioId).maybeSingle();
+  if (error) throw error;
+  return data as Suscripcion | null;
+}
+
+export async function listarPagos(socioId: string): Promise<Pago[]> {
+  const { data, error } = await supabase
+    .from('pagos')
+    .select('id, importe, estado, fecha, url_factura')
+    .eq('socio_id', socioId)
+    .order('fecha', { ascending: false })
+    .limit(12);
+  if (error) throw error;
+  return (data as Pago[]).map((pago) => ({ ...pago, importe: Number(pago.importe) }));
+}

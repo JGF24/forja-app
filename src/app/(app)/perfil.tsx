@@ -1,9 +1,10 @@
 import { useCallback, useState } from 'react';
-import { ActivityIndicator, ScrollView, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, ScrollView, StyleSheet, Switch, View } from 'react-native';
 
-import { Aviso, Boton, Etiqueta, Pantalla, Tarjeta, Texto, Titulo } from '@/components/ui';
+import { Aviso, Boton, Etiqueta, Pantalla, Tarjeta, Texto } from '@/components/ui';
 import { obtenerPerfil } from '@/lib/datos';
-import { euros, fecha } from '@/lib/fechas';
+import { fecha } from '@/lib/fechas';
+import { activarRecordatorios, avisoDePrueba, HAY_RECORDATORIOS, preferencia } from '@/lib/recordatorios';
 import { useSesion } from '@/lib/sesion';
 import { Color, Espacio } from '@/lib/tema';
 import { useCarga } from '@/lib/use-carga';
@@ -16,6 +17,15 @@ export default function PerfilDeSocio() {
   const cargar = useCallback(() => obtenerPerfil(id), [id]);
   const { datos: perfil, cargando, error } = useCarga(cargar);
   const [saliendo, setSaliendo] = useState(false);
+  const [recordatorios, setRecordatorios] = useState(() => preferencia() === 'si');
+  const [permisoDenegado, setPermisoDenegado] = useState(false);
+
+  async function cambiarRecordatorios(activar: boolean) {
+    setRecordatorios(activar); // se mueve al momento; si no hay permiso, vuelve atrás
+    const activos = await activarRecordatorios(activar);
+    setRecordatorios(activos);
+    setPermisoDenegado(activar && !activos);
+  }
 
   async function cerrar() {
     setSaliendo(true);
@@ -45,28 +55,41 @@ export default function PerfilDeSocio() {
               <Texto tono="suave">{perfil.email}</Texto>
             </Tarjeta>
 
-            <Tarjeta estilo={{ gap: 2 }}>
-              <Texto pequeno tono="suave" negrita style={estilos.rotulo}>TU PLAN</Texto>
-              <Titulo tamano={30}>{perfil.plan?.nombre ?? 'Sin plan'}</Titulo>
-              {perfil.plan ? (
-                <>
-                  <Texto tono="forja">{euros(Number(perfil.plan.precio_mensual))} al mes</Texto>
-                  <Texto pequeno tono={perfil.plan.incluye_clases ? 'bien' : 'suave'} style={{ marginTop: 6 }}>
-                    {perfil.plan.incluye_clases ? 'Incluye clases colectivas' : 'No incluye clases colectivas'}
-                  </Texto>
-                </>
-              ) : (
-                <Texto tono="suave">Pasa por recepción para elegir uno.</Texto>
-              )}
-            </Tarjeta>
-
             <Tarjeta estilo={{ gap: Espacio.s }}>
               <Dato nombre="Estado">
                 <Etiqueta tono={perfil.estado === 'activo' ? 'bien' : 'aviso'}>{ESTADO[perfil.estado]}</Etiqueta>
               </Dato>
+              <Dato nombre="Plan">
+                <Texto>{perfil.plan?.nombre ?? 'Sin plan'}</Texto>
+              </Dato>
               <Dato nombre="Socio desde">
                 <Texto>{fecha(perfil.fecha_alta)}</Texto>
               </Dato>
+            </Tarjeta>
+
+            <Tarjeta estilo={{ gap: Espacio.s }}>
+              <View style={estilos.dato}>
+                <View style={{ flex: 1 }}>
+                  <Texto negrita>Recordatorios</Texto>
+                  <Texto pequeno tono="suave">
+                    {HAY_RECORDATORIOS ? 'Un aviso en el móvil una hora antes de cada clase reservada.' : 'Los avisos antes de cada clase solo funcionan en la app del móvil.'}
+                  </Texto>
+                </View>
+                {HAY_RECORDATORIOS ? (
+                  <Switch
+                    value={recordatorios}
+                    onValueChange={cambiarRecordatorios}
+                    trackColor={{ false: Color.borde, true: Color.forja }}
+                    thumbColor={Color.texto}
+                    accessibilityLabel="Recordatorios de clases"
+                  />
+                ) : null}
+              </View>
+              {recordatorios ? <Boton texto="Enviar un aviso de prueba" variante="secundario" alPulsar={avisoDePrueba} /> : null}
+              {recordatorios ? <Texto pequeno tono="suave">Llega a los cinco segundos. Si la app está abierta, sale arriba.</Texto> : null}
+              {permisoDenegado ? (
+                <Texto pequeno tono="aviso">El móvil no deja enseñar avisos de esta app. Actívalos en los ajustes del teléfono y vuelve a probar.</Texto>
+              ) : null}
             </Tarjeta>
           </>
         )}
@@ -89,6 +112,5 @@ function Dato({ nombre, children }: { nombre: string; children: React.ReactNode 
 const estilos = StyleSheet.create({
   contenido: { padding: Espacio.m, gap: Espacio.m, paddingBottom: Espacio.xl },
   demo: { borderColor: Color.forja + '66', backgroundColor: Color.forja + '0d' },
-  rotulo: { letterSpacing: 1 },
-  dato: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  dato: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: Espacio.m },
 });

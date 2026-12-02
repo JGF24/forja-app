@@ -4,6 +4,7 @@ import { ActivityIndicator, RefreshControl, SectionList, StyleSheet, Text, View 
 import { Aviso, Boton, Etiqueta, Pantalla, Texto } from '@/components/ui';
 import { cancelarReserva, reservar, type Resultado, type Sesion } from '@/lib/datos';
 import { claveDeDia, hora, nombreDeDia } from '@/lib/fechas';
+import { activarRecordatorios, HAY_RECORDATORIOS, ponerAlDia, preferencia } from '@/lib/recordatorios';
 import { Color, Espacio, Fuente } from '@/lib/tema';
 import { useCarga } from '@/lib/use-carga';
 
@@ -39,8 +40,18 @@ export function PantallaSesiones({ titulo, sub, cargar, vacio }: Props) {
     // Pase lo que pase se vuelve a pedir la lista: si la clase se llenó
     // mientras mirabas, verás las plazas reales.
     await recargar();
-    setAviso(resultado);
     setEnCurso(null);
+    if (!resultado.ok) return setAviso(resultado);
+
+    // Los recordatorios siguen a las reservas. La primera vez que alguien
+    // reserva se le pregunta si quiere que el móvil le avise (el sistema enseña
+    // su propia ventana de permiso); después se respeta lo que eligió.
+    if (HAY_RECORDATORIOS && !sesion.reservada && preferencia() === null) {
+      const activos = await activarRecordatorios(true);
+      return setAviso({ ok: true, mensaje: activos ? 'Plaza reservada. Te avisaremos una hora antes.' : resultado.mensaje });
+    }
+    setAviso(resultado);
+    ponerAlDia();
   }
 
   // Una sección por día: [{ title: 'Hoy', data: [clases…] }, …]
