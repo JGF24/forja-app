@@ -1,0 +1,86 @@
+# Forja Gym · la app del móvil
+
+La app para los socios de Forja Gym (gimnasio ficticio): reservar clases desde el móvil. Usa la misma base de datos que la web de gestión (`Desktop\Proyectos\forja-gestion`), así que lo que se reserva en la app aparece en la web y al revés.
+
+Es el proyecto para aprender lo que piden los encargos de apps móviles. Está hecha con Expo (React Native): el mismo código sirve para iPhone, Android y web.
+
+## Fases
+
+1. **Entrar, ver las clases y reservar** (hecha).
+2. Pagar la cuota y recibir avisos en el móvil («tu clase empieza en una hora»).
+3. Dejarla lista para enseñar: icono propio, versión de prueba instalable y demo en la web.
+
+## Qué hace ahora
+
+- **Entrar** con email y contraseña (las mismas cuentas que la web), o con el botón **«Probar la demo»**, sin registrarse.
+- **Clases:** las de los próximos 7 días, agrupadas por día, con las plazas que quedan. Un botón para reservar o cancelar.
+- **Mis reservas:** las clases en las que tienes plaza.
+- **Perfil:** tu plan, tu estado y cerrar sesión.
+- **La sesión se guarda:** al volver a abrir la app sigues dentro.
+
+## Probarla
+
+### En el navegador (lo más rápido)
+
+```powershell
+npx.cmd expo start --web
+```
+
+Se abre en `http://localhost:8081`. Para verla con forma de móvil: F12 y el icono de móvil/tableta.
+
+### En tu móvil
+
+1. Instala **Expo Go** desde la tienda de aplicaciones (es gratis).
+2. En el ordenador, desde esta carpeta: `npx.cmd expo start`
+3. Sale un código QR en la terminal. En Android se escanea desde Expo Go; en iPhone, con la cámara.
+4. El móvil y el ordenador tienen que estar en la misma wifi. Si no conecta: `npx.cmd expo start --tunnel`.
+
+## Cómo está hecho
+
+| Dónde | Qué hay |
+|---|---|
+| `src/app/_layout.tsx` | El arranque: carga la tipografía, mira si hay sesión y decide qué zona enseñar. |
+| `src/app/entrar.tsx` | La pantalla de entrar. |
+| `src/app/(app)/` | La zona privada, con sus tres pestañas: `index.tsx` (Clases), `reservas.tsx` y `perfil.tsx`. |
+| `src/components/lista-sesiones.tsx` | La lista de clases con el botón de reservar; la usan Clases y Mis reservas. |
+| `src/components/ui.tsx` | Las piezas que se repiten: textos, botones, tarjetas y avisos. |
+| `src/lib/supabase.ts` | La conexión con la base de datos. |
+| `src/lib/sesion.tsx` | Quién ha entrado: entrar, entrar con la demo y salir. |
+| `src/lib/datos.ts` | Las consultas: clases, reservas y perfil. |
+| `src/lib/tema.ts` | Colores y medidas (los mismos colores que la web). |
+| `herramientas/probar-app.mjs` | Prueba la app de punta a punta, usándola como una persona (12 comprobaciones). |
+| `herramientas/servir-web.mjs` | Sirve en local la versión web compilada. |
+
+### Las ideas que conviene entender
+
+- **Una carpeta = la navegación.** Cada archivo de `src/app/` es una pantalla. La carpeta `(app)` es la zona privada y su `_layout.tsx` pone las pestañas.
+- **Los «guardias».** En `src/app/_layout.tsx` hay dos zonas con guardia: con sesión solo existe la zona privada; sin sesión, solo la pantalla de entrar. Al entrar o salir, la app cambia sola de una a otra.
+- **La seguridad no está en la app.** La app lleva dentro la clave *pública* de Supabase, que puede ver cualquiera. Lo que cada persona puede leer o cambiar lo decide la base de datos según quién ha entrado: son las mismas reglas que protegen la web. Por eso nunca se mete aquí una clave secreta.
+- **Reservar es llamar a la base de datos.** El botón llama a la función `reservar` de la base de datos, la misma que usa la web. El aforo se comprueba allí, así que no importa que dos personas pulsen a la vez desde sitios distintos.
+- **La demo no tiene contraseña.** El botón «Probar la demo» le pide la sesión a la web de Forja Gestión (`/api/demo/sesion`), que la abre con su clave secreta y se la entrega a la app. La app solo la guarda.
+
+## Variables
+
+Copia `.env.example` como `.env.local`. Todo lo que empieza por `EXPO_PUBLIC_` acaba dentro de la app, a la vista de cualquiera: solo van valores públicos.
+
+## Comprobaciones
+
+```powershell
+npx.cmd tsc --noEmit     # los tipos
+npx.cmd expo lint        # el estilo del código
+npx.cmd expo-doctor      # que las versiones encajan
+```
+
+Y la prueba de punta a punta, con la app arrancada en modo web:
+
+```powershell
+node herramientas/probar-app.mjs
+```
+
+Abre la app en un navegador invisible con tamaño de móvil, entra con la demo, reserva una clase, la busca en «Mis reservas», la cancela, mira el perfil, recarga y cierra sesión. Deja capturas en `herramientas/capturas/`.
+
+Esta prueba usa la versión web de la app. Lo que es propio del móvil (teclado, gestos, la barra de abajo en cada modelo) hay que mirarlo en un móvil de verdad con Expo Go.
+
+## Nota sobre Expo
+
+Esta versión de Expo (58) cambia cosas respecto a las anteriores. Antes de tocar algo de Expo, mira su documentación: `AGENTS.md` dice dónde.
