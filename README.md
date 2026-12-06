@@ -1,6 +1,8 @@
 # Forja Gym · la app del móvil
 
-La app para los socios de Forja Gym (gimnasio ficticio): reservar clases desde el móvil. Usa la misma base de datos que la web de gestión (`Desktop\Proyectos\forja-gestion`), así que lo que se reserva en la app aparece en la web y al revés.
+> **English:** Mobile app for the members of a gym (Forja Gym, fictional), built with Expo / React Native and TypeScript. Members book and cancel classes with live seat counts, pay their monthly fee with Stripe (test mode) and get a reminder before each class. It shares its Supabase database with the web management app ([forja-gestion](https://github.com/JGF24/forja-gestion)), so a booking made on the phone shows up in the staff panel straight away. The rest of this README is in Spanish.
+
+La app para los socios de Forja Gym (gimnasio ficticio): reservar clases desde el móvil. Usa la misma base de datos que la web de gestión ([forja-gestion](https://github.com/JGF24/forja-gestion)), así que lo que se reserva en la app aparece en la web y al revés.
 
 Es el proyecto para aprender lo que piden los encargos de apps móviles. Está hecha con Expo (React Native): el mismo código sirve para iPhone, Android y web.
 
